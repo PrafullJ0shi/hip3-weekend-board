@@ -201,7 +201,7 @@
       ["Error cut versus own average", ci(sz.gain_vs_own, 3, "pp")],
       ["Spearman rank correlation, range against size of gap", ci(sz.spearman, 3)]
     ]));
-    body.appendChild(verdict(sz.gain_vs_pooled, "The weekend range", "cut the forecast error of the gap's size against the pooled average", ""));
+    body.appendChild(verdict(sz.gain_vs_pooled, "The weekend range", "cut the forecast error of the gap's size against the pooled average", crosses(sz.gain_vs_own) || sz.gain_vs_own[0] <= 0 ? "Against each market's own past average size, though, the range gives no improvement (" + pp(sz.gain_vs_own[0], 3) + ", interval " + pp(sz.gain_vs_own[1], 3) + " to " + pp(sz.gain_vs_own[2], 3) + "): much of the pooled gain is simply that some markets are always wilder than others." : ""));
     drawForest(); drawScatter();
   }
   function table(head, rows) {
@@ -254,7 +254,7 @@
   function niceStep(s) { var p = Math.pow(10, Math.floor(Math.log10(s))); var f = s / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
   function drawScatter() {
     var data = D.rows.filter(function (r) { return r.in_universe && !r.holiday && num(r.move_pct) && num(r.gap_pct); });
-    var lim = 12, W = 720, H = 420, L = 52, R = 16, T = 16, B = 44;
+    var lim = 12, W = 720, H = 420, L = 52, R = 16, T = 30, B = 44;
     var sx = function (v) { return L + (Math.max(-lim, Math.min(lim, v)) + lim) / (2 * lim) * (W - L - R); };
     var sy = function (v) { return T + (1 - (Math.max(-lim, Math.min(lim, v)) + lim) / (2 * lim)) * (H - T - B); };
     var svg = el("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Weekend move against reopen gap, one dot per market-weekend" });
@@ -274,9 +274,9 @@
     var sxy = 0, sxx = 0, syy = 0; for (var i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) * (xs[i] - mx); syy += (ys[i] - my) * (ys[i] - my); }
     var b = sxy / sxx, a0 = my - b * mx, r = sxy / Math.sqrt(sxx * syy);
     svg.appendChild(el("line", { x1: sx(-lim), x2: sx(lim), y1: sy(a0 - b * lim), y2: sy(a0 + b * lim), class: "ln-a" }));
-    svg.appendChild(el("text", { x: W - R - 4, y: T + 14, "text-anchor": "end", "font-size": 12, class: "t-acc", "font-weight": 600 }, "line through all dots: slope " + b.toFixed(2) + ", r = " + r.toFixed(2)));
+    svg.appendChild(el("text", { x: W - R - 4, y: T - 8, "text-anchor": "end", "font-size": 12, class: "t-acc", "font-weight": 600 }, "line through all dots: slope " + b.toFixed(2) + ", r = " + r.toFixed(2)));
     svg.appendChild(el("text", { x: (L + W - R) / 2, y: H - 6, "text-anchor": "middle", "font-size": 12, class: "t-muted" }, "Weekend move, % of Friday price"));
-    svg.appendChild(el("text", { x: 12, y: T + 8, "font-size": 12, class: "t-muted" }, "Reopen gap"));
+    svg.appendChild(el("text", { x: L, y: Math.max(12, T - 8), "font-size": 12, class: "t-muted" }, "Reopen gap, % of Friday price"));
     $("#fig-scatter").appendChild(svg);
     $("#cap-scatter").textContent = "One dot per market-weekend (" + n + " dots; " + out + " beyond \u00B1" + lim + "% are pinned to the edge). The line is a description of all the dots together, fitted after the fact; it is not the out-of-sample forecast scored above.";
   }

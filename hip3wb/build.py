@@ -56,7 +56,8 @@ def build_rows(found: dict) -> tuple[list[dict], list[dict]]:
         coin = m["coin"]
         for r in metrics.market_rows(m, load_raw(coin, "candles"), load_raw(coin, "funding")):
             fresh[(r["weekend"], coin)] = r
-    archive.update(fresh)
+    for k, r in fresh.items():          # fresh values win, but fields only older runs had (e.g. premium) are kept
+        archive[k] = {**archive.get(k, {}), **r}
     rows = []
     for (w, coin), r in archive.items():
         r = dict(r)
@@ -167,11 +168,10 @@ def run_analysis(rows: list[dict]) -> dict:
         "signed_premium": analysis.test_signed(data, "prem_last_pct"),
         "size_range": analysis.test_size(data, "range_pct"),
         "herd": analysis.test_herd(data),
-        "herd_alone": analysis.test_herd(data, base_feature="move_pct", herd_feature="herd_flow_share"),
     }
-    res["all_listed_robustness"] = {
-        "signed_drift": analysis.test_signed([r for r in rows if not r.get("holiday")], "move_pct"),
-    }
+    xyz = [r for r in data if r["dex"] == "xyz"]
+    res["xyz_only"] = {"n_rows": len(xyz), "signed_drift": analysis.test_signed(xyz, "move_pct"),
+                       "size_range": analysis.test_size(xyz, "range_pct")}
     return res
 
 
