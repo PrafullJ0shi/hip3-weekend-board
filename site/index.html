@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hip3-weekend-board</title>
+<meta name="description" content="Weekend risk board for Hyperliquid HIP-3 stock perpetuals: range, drift, reopen gap and top-trader positioning for every weekend, with out-of-sample tests. Paper research, not advice.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/SourceSerif4-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero"><div class="band">
+  <h1>hip3-weekend-board</h1>
+  <nav aria-label="Sections">
+    <a href="#latest">Latest weekend</a><a href="#history">History</a><a href="#tests">Tests</a><a href="#herd">Herd</a><a href="#check">Checked numbers</a><a href="#method">Method</a><a href="#data">Data</a>
+  </nav>
+</div></header>
+
+<main>
+<div class="col">
+  <p class="lede" id="lede">Loading the latest weekend.</p>
+  <p>A stock perpetual on Hyperliquid's HIP-3 exchanges keeps trading all weekend while the share it tracks is shut. During that time the exchange's price has no stock market behind it. This page measures, for every US stock perpetual, how far its price wandered over each weekend and how big the gap was when the stock market reopened. It then asks two plain questions: does the weekend's drift predict the gap, and do the top traders' positions add anything?</p>
+  <p class="notice"><b>Paper research, untested, not financial advice.</b> The numbers describe past weekends. Nothing here is a trading rule, and the tests below are reported whatever they found. Read-only: the code only reads Hyperliquid's public info API and never places an order.</p>
+</div>
+
+<section id="latest"><div class="band">
+  <h2><span class="n">1</span>Latest weekend</h2>
+  <div class="col" style="padding:0">
+    <p>One row per market with at least <span id="oifloor">$1M</span> of open interest today. <b>Range</b> is the highest high minus the lowest low while the stock price was off, as a percent of the Friday price. <b>Weekend move</b> is where the price stood just before the stock price came back, against Friday. <b>Reopen gap</b> is the move from that price to Monday 10:00 New York time, thirty minutes after the US market opened.</p>
+  </div>
+  <div class="controls">
+    <label>Weekend <select id="wk"></select></label>
+    <span class="dim" id="wkinfo"></span>
+  </div>
+  <div class="tablewrap"><table id="board"><thead></thead><tbody></tbody></table></div>
+  <p class="cap">Strip: the grey bar is the weekend low to high, the ink tick is the price just before the stock price returned, the accent mark is the price at Monday 10:00 New York. All against the Friday price; the vertical line is Friday. Click a column to sort. A dash means the data does not exist for that weekend (see Data limits).</p>
+</div></section>
+
+<section id="history"><div class="band">
+  <h2><span class="n">2</span>History of weekend gaps</h2>
+  <div class="col" style="padding:0">
+    <p>Every weekend the Hyperliquid API still holds hourly prices for, newest first. The API keeps only the latest 5000 hourly candles per market, so this archive keeps each weekend's figures in the repository as they are collected and will grow beyond what the API can show.</p>
+  </div>
+  <figure>
+    <div class="figscroll"><div id="fig-gap"></div></div>
+    <figcaption id="cap-gap"></figcaption>
+  </figure>
+  <div class="tablewrap"><table id="wk-table"><thead></thead><tbody></tbody></table></div>
+  <h3>Market by weekend: signed reopen gap, percent</h3>
+  <p class="cap">Each cell is the move from the last weekend price to Monday 10:00 New York. Bold means 5% or more in either direction. Weekends next to a US market holiday are marked and kept out of the tests.</p>
+  <div class="tablewrap"><table id="matrix"><thead></thead><tbody></tbody></table></div>
+</div></section>
+
+<section id="tests"><div class="band">
+  <h2><span class="n">3</span>Does the weekend predict the gap?</h2>
+  <div class="col" style="padding:0">
+    <p>Each test makes a forecast for a weekend using only weekends before it (an expanding window), scores the forecast against what happened, and compares it with a plain baseline. The uncertainty comes from resampling whole weekends, because every market in one weekend reacts to the same news. The rules were written before the results were read; they are in <a href="https://github.com/PrafullJ0shi/hip3-weekend-board/blob/main/METHOD.md">METHOD.md</a>.</p>
+  </div>
+  <div id="tests-body"></div>
+  <figure>
+    <div class="figscroll"><div id="fig-forest"></div></div>
+    <figcaption>Out-of-sample gain in forecast error against each baseline, in percentage points, with a 95% interval. To the right of zero the model did better than the baseline. An interval that crosses zero is not a finding.</figcaption>
+  </figure>
+  <figure>
+    <div class="figscroll"><div id="fig-scatter"></div></div>
+    <figcaption id="cap-scatter"></figcaption>
+  </figure>
+</div></section>
+
+<section id="herd"><div class="band">
+  <h2><span class="n">4</span>What the top-trader herd did</h2>
+  <div class="col" style="padding:0">
+    <p>The herd is the cohort of top-500 Hyperliquid wallets by profit that the sibling projects <a href="https://github.com/PrafullJ0shi/herd-of-top-traders">herd-of-top-traders</a> and <a href="https://github.com/PrafullJ0shi/metal-future-forecast">metal-future-forecast</a> use, with market makers and bots removed. For each market and weekend this page reads their fills and works out each wallet's position when the stock price went off and just before it returned. <b>Flow share</b> is the net dollar change in those positions divided by the gross dollar change: +100% means every dollar of change was buying, -100% means all of it was selling.</p>
+  </div>
+  <div class="controls"><span class="dim" id="herdinfo"></span></div>
+  <div class="tablewrap"><table id="herd-table"><thead></thead><tbody></tbody></table></div>
+  <p class="cap">Long share is the profit-weighted share of the herd's holders that were long, at the start and the end of the weekend. A dash means fewer than three cohort wallets traded or held that market, or their fill history did not reach back to that weekend.</p>
+  <div id="herd-body"></div>
+</div></section>
+
+<section id="check"><div class="band">
+  <h2><span class="n">5</span>Numbers checked, not repeated</h2>
+  <div class="col" style="padding:0">
+    <p>A public weekend tracker, <a href="https://perpys.com/markets/weekend/">Perpys</a>, reported a median reopen gap of 2.04% for the 5 to 6 December weekend and a 13.51% range for <span class="mk">xyz:MSTR</span>. Before using either, they were recomputed here from Perpys's own CSV and from Hyperliquid's candles.</p>
+  </div>
+  <div class="tablewrap"><table id="verify"><thead></thead><tbody></tbody></table></div>
+  <div id="verify-body"></div>
+</div></section>
+
+<section id="method"><div class="band">
+  <h2><span class="n">6</span>Method, in one picture</h2>
+  <div class="col" style="padding:0"><p>The full plain-English method is in <a href="https://github.com/PrafullJ0shi/hip3-weekend-board/blob/main/METHOD.md">METHOD.md</a>: data source, cleaning, every formula, the test design and the limits.</p></div>
+  <figure>
+    <div class="figscroll"><div id="fig-pipe" style="min-width:920px"></div></div>
+    <figcaption>One refresh run. Read-only from the API at the top left, the site and CSV at the bottom left.</figcaption>
+  </figure>
+  <h3>Data limits</h3>
+  <dl class="limits" id="limits"></dl>
+</div></section>
+
+<section id="data"><div class="band">
+  <h2><span class="n">7</span>Data</h2>
+  <div class="col" style="padding:0">
+    <p>Every figure on this page is read from these files at load time. Reuse them, with a link back.</p>
+    <ul class="plain">
+      <li><a href="data/weekends.csv">weekends.csv</a>: one row per market per weekend, all figures above.</li>
+      <li><a href="data/rows.json">rows.json</a>, <a href="data/weekends.json">weekends.json</a>, <a href="data/analysis.json">analysis.json</a>, <a href="data/verify.json">verify.json</a>, <a href="data/meta.json">meta.json</a>.</li>
+    </ul>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="band"><div class="col" style="padding:0">
+  <p id="built"></p>
+  <p>Hyperliquid data from the public info API. Cross-check and open-interest backfill from the <a href="https://perpys.com/data/">Perpys open data</a> (CC BY 4.0). MIT licence. Code and method: <a href="https://github.com/PrafullJ0shi/hip3-weekend-board">github.com/PrafullJ0shi/hip3-weekend-board</a>.</p>
+  <p>Paper research, untested, not financial advice.</p>
+</div></div></footer>
+<script src="app.js"></script>
+</body>
+</html>
