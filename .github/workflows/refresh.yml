@@ -1,0 +1,63 @@
+name: refresh
+
+on:
+  schedule:
+    # Hourly reading of mark, oracle and open interest from Friday evening to Monday evening UTC.
+    - cron: "7 * * * 5,6,0,1"
+    # Weekly full refresh on Monday after the US open (10:00 ET is 14:00 or 15:00 UTC), then rebuild and deploy.
+    - cron: "40 16 * * 1"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "snapshot or full"
+        default: "full"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Pick mode
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then m="${{ github.event.inputs.mode }}";
+          elif [ "${{ github.event.schedule }}" = "40 16 * * 1" ]; then m="full";
+          else m="snapshot"; fi
+          echo "mode=${m:-full}" >> "$GITHUB_OUTPUT"
+      - name: Run
+        env:
+          HIP3_WEIGHT_PER_MIN: "600"
+        run: python -m hip3wb.refresh ${{ steps.mode.outputs.mode }}
+      - name: Commit data
+        run: |
+          git config user.name "Prafull Joshi"
+          git config user.email "prafulljoshi92@gmail.com"
+          git add data site/data
+          if git diff --cached --quiet; then echo "nothing to commit"; else
+            git commit -m "Update ${{ steps.mode.outputs.mode }} data"
+            git pull --rebase -q || true
+            git push
+          fi
+      - name: Upload site
+        if: steps.mode.outputs.mode == 'full'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy site
+        if: steps.mode.outputs.mode == 'full'
+        uses: actions/deploy-pages@v4
