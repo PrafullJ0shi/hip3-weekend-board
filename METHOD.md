@@ -52,6 +52,21 @@ The list (68 markets on 8 December 2026) is in `data/markets.json`. A market ent
 - **Outliers.** Nothing is deleted. In the forecasting tests the predictor and the target are clipped at the 1st and 99th percentile of the *training* rows before a line is fitted, so one 25% weekend cannot steer the line. Errors are scored on the real, unclipped values.
 - **Duplicates.** One row per (weekend, market).
 
+**Checking the windows against the data.** `scripts/check_windows.py` averages volume and absolute hourly return over every market and weekend, by New York clock hour. It shows the documented schedule in the data: trading volume falls to between a sixth and a quarter of an average hour from Friday 20:00 (hour labels are candle start times) and stays there until Sunday afternoon, picks up from Sunday 18:00 and jumps at Sunday 20:00 (2.21 times an average hour, the trade.xyz resume), and spikes again at Monday 09:00 (5.29 times; the 09:30 cash open falls inside that hour) with hourly moves of 1.73% on average, against 0.2% on a quiet Saturday. That is why Monday 10:00 is used as the reopen point: by then the first half hour of cash trading has been priced in.
+
+| Hour (New York) | Volume vs average hour | Mean absolute hourly return, % |
+|---|---|---|
+| Fri 15:00 | 1.59 | 0.71 |
+| Fri 20:00 | 0.28 | 0.22 |
+| Sat 12:00 | 0.19 | 0.19 |
+| Sun 17:00 | 0.33 | 0.25 |
+| Sun 18:00 | 1.09 | 0.46 |
+| Sun 20:00 | 2.21 | 0.70 |
+| Mon 08:00 | 1.38 | 0.63 |
+| Mon 09:00 | 5.29 | 1.73 |
+| Mon 10:00 | 3.68 | 1.11 |
+| Mon 11:00 | 2.31 | 0.71 |
+
 ## 5. The metrics
 
 For one market and one weekend, with `F` the price at the window's start (Friday evening), `L` the price just before the window ends (the last hour before the share price returns), `M` the price at Monday 10:00 New York (30 minutes after the cash open; hourly candles cannot show 09:30), and the window's lowest low `lo` and highest high `hi`:
@@ -95,7 +110,7 @@ The refresh job (section 11) takes a snapshot each hour from Friday to Monday, s
 
 **Test B, size.** Target: the size of the gap, `|gap|`. Predictor: the weekend range. Baselines: the pooled average past size, and the market's own average past size (needs three earlier weekends).
 
-**Test C, herd.** Same expanding window on rows that have a herd reading (from the 5th weekend with readings on, because those are few). Model: the weekend-move line with the herd's flow share added, against the weekend-move line alone, and against zero.
+**Test C, herd.** Same expanding window on rows that have a herd reading (fitting starts once 4 weekends with readings exist, because readings are few). Model: the weekend-move line with the herd's flow share added, against the weekend-move line alone, and against zero.
 
 **What is not done.** There are six headline intervals and no correction for that, so a result that only just clears zero should be read as suggestive. No parameter was tuned on the test weekends: the line is the only fitted thing, and the thresholds above were fixed first. Results are reported whatever they are, null ones in the same table and figure.
 
@@ -122,7 +137,7 @@ The refresh job (section 11) takes a snapshot each hour from Friday to Monday, s
 
 On 8 December 2026 Perpys reported a median reopen gap of 2.04% for 5 to 6 December and a 13.51% range for `xyz:MSTR`. Both were recomputed from Perpys's own `weekends.csv` (not repeated): the median over the 24 markets its page shows (the 20 largest trade.xyz markets by open interest plus the 4 Entropy markets) is 2.039%, which rounds to its 2.04%. Over every market in the CSV that weekend (55) it is 2.266%, and over trade.xyz's 51 markets 2.339%. The MSTR range of 13.51% is in the CSV. The candle range for the same market is 14.93%, because candle highs and lows catch moves between hourly readings.
 
-That gap is a different gap from this project's. Perpys's is the oracle after the feed returns against the last weekend mark; here it is the move to Monday 10:00. Over the 140 market-weekends both cover, the two gaps correlate at 0.41, the ranges at 0.99 (candle range about 1.24 times theirs at the median) and the weekend moves at 0.96. The checks are recomputed each build and published in `site/data/verify.json`.
+That gap is a different gap from this project's. Perpys's is the oracle after the feed returns against the last weekend mark; here it is the move to Monday 10:00. Over the 245 market-weekends both cover, the two gaps correlate at 0.43, the ranges at 0.99 (candle range about 1.23 times theirs at the median) and the weekend moves at 0.96. The checks are recomputed each build and published in `site/data/verify.json`.
 
 ## 11. Refresh
 
